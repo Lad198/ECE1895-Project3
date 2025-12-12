@@ -1,0 +1,243 @@
+@startuml
+
+class Bus {
+    +name: str
+    +base_kv: float
+    +vpu: float
+    +delta: float
+    +bus_type: str
+    +real_power: float
+    +reactive_power: float
+    +index: int
+    +set_voltage_and_delta(voltage: float, delta: float)
+}
+
+class Conductor {
+    +name: str
+    +diam: float
+    +GMR: float
+    +resistance: float
+    +ampacity: float
+    +radius: float
+}
+
+class Geometry {
+    +name: str
+    +xa: float
+    +ya: float
+    +xb: float
+    +yb: float
+    +xc: float
+    +yc: float
+    +DEQ: float
+    +calc_deq()
+}
+
+class Bundle {
+    +name: str
+    +num_conductors: float
+    +spacing: float
+    +conductor: Conductor
+    +DSL: float
+    +DSC: float
+    +calc_dsl_dsc()
+}
+
+class Transformer {
+    +name: str
+    +bus1: Bus
+    +bus2: Bus
+    +power_rating: float
+    +impedance_percent: float
+    +x_over_r_ratio: float
+    +connection_type: str
+    +is_grounded: str
+    +z_ground: complex
+    +zseries: complex
+    +yseries: complex
+    +y_matrix: DataFrame
+    +zero_yprim: DataFrame
+    +negative_yprim: DataFrame
+    +calc_impedance()
+    +calc_admittance()
+    +calc_y_matrix()
+    +create_zero_yprim()
+}
+
+class Generator {
+    +name: str
+    +bus: Bus
+    +voltage_setpoint: float
+    +mw_setpoint: float
+    +subtransient_x: complex
+    +sub_admittance: complex
+    +z_zero_total: complex
+    +z_negative: complex
+    +z_zero: complex
+    +ground_z: complex
+    +y_zero: complex
+    +y_negative: complex
+    +ground_status: str
+    +zero_yprim: DataFrame
+    +negative_yprim: DataFrame
+    +calc_y_matrix(y)
+}
+
+class TransmissionLine {
+    +name: str
+    +bus1: Bus
+    +bus2: Bus
+    +bundle: Bundle
+    +geometry: Geometry
+    +length: float
+    +is_grounded: bool
+    +e_nought: float
+    +r: float
+    +impedance_pu: complex
+    +shunt_admittance: complex
+    +series_admittance: complex
+    +y_matrix: DataFrame
+    +z_positive: complex
+    +z_negative: complex
+    +z_zero: complex
+    +y_positive: complex
+    +y_negative: complex
+    +y_zero: complex
+    +zero_yprim: DataFrame
+    +calc_impedance()
+    +calc_admittance()
+    +calc_y_matrix()
+    +calc_zero_yprim()
+}
+
+class Load {
+    +name: str
+    +bus: Bus
+    +real_power: float
+    +reactive_power: float
+}
+
+class ShuntDevice {
+    +name: str
+    +bus: Bus
+    +Q_var: float
+    +admittance(voltage_mag: float): complex
+}
+
+class Circuit {
+    -name: str
+    -buses: dict
+    -conductors: dict
+    -bundles: dict
+    -geometry: dict
+    -transformers: dict
+    -transmission_lines: dict
+    -generators: dict
+    -loads: dict
+    -shunt_devices: dict
+    -ybus: DataFrame
+    -zbus: DataFrame
+    -bus_order: list
+    -real_power: dict
+    -reactive_power: dict
+    -voltages: dict
+    -radians: int
+    +__init__(name: str)
+    +add_bus(...)
+    +add_conductor(...)
+    +add_bundle(...)
+    +add_geometry(...)
+    +add_transformer(...)
+    +add_transmission_line(...)
+    +add_load_element(...)
+    +add_generator_element(...)
+    +add_shunt_device(name: str, bus_name: str, Q_mvar: float)
+    +calc_ybus()
+    +calc_zero_negative_ybus()
+    +get_voltages(...)
+    +compute_power_injection(...)
+    +compute_power_mismatch(...)
+    +modify_y_bus()
+    +calculate_fault(...)
+    +calculate_asym_fault(...)
+}
+
+class Jacobian {
+    +circuit: Circuit
+    +buses: dict
+    +ybus: ndarray
+    +bus_order: list
+    +bus_types: dict
+    +voltages: ndarray
+    +angles: ndarray
+    +slack_bus: str
+    +pv_buses: list
+    +pq_buses: list
+    +non_slack_buses: list
+    +refresh_state()
+    +compute_jacobian() : DataFrame
+    +invert_jacobian() : DataFrame
+    +compute_J1() : ndarray
+    +compute_J2() : ndarray
+    +compute_J3() : ndarray
+    +compute_J4() : ndarray
+}
+
+class Power_Flow {
+    +circuit: Circuit
+    +jacobian: Jacobian
+    +__init__(circuit: Circuit, jacobian: Jacobian)
+    +solve(buses, ybus, tol=0.01, max_iter=50, suppress_output=False) : bool
+}
+
+class Balance {
+    +circuit: Circuit
+    +__init__(circuit: Circuit)
+    +auto_shunt_balance(v_target=1.0, v_tolerance=0.02, max_steps=30)
+}
+
+class TimeSeries {
+    +circuit: Circuit
+    +hours: int
+    +Compensation: bool
+    +Q_var: float
+    +simulate_day()
+    +plot_voltage_over_time(bus_name: str)
+    +plot_shunt_injections_over_time()
+}
+
+class Visualizer {
+    +circuit: Circuit
+    +plot_voltage_profile()
+    +plot_voltage_angles()
+    +plot_shunt_mvar_distribution()
+    +plot_reactive_power_flow()
+    +plot_line_losses()
+    +plot_voltage_deviation(v_target=1.0)
+}
+
+class Settings {
+    +frequency: float
+    +base_power: float
+}
+
+' ==== CONTAINS RELATIONSHIPS ====
+
+Circuit "1" *-- "many" Bus : contains
+Circuit "1" *-- "many" Conductor : contains
+Circuit "1" *-- "many" Bundle : contains
+Circuit "1" *-- "many" Geometry : contains
+Circuit "1" *-- "many" Transformer : contains
+Circuit "1" *-- "many" TransmissionLine : contains
+Circuit "1" *-- "many" Generator : contains
+Circuit "1" *-- "many" Load : contains
+Circuit "1" *-- "many" ShuntDevice : contains
+
+TransmissionLine "1" *-- "2" Bus : connects
+TransmissionLine "1" *-- "1" Bundle : uses
+TransmissionLine "1" *-- "1" Geometry : uses
+
+Transformer "1" *-- "2" Bus : connects
+Bundle "1" *-- "many" Conductor : contains
+
+@enduml
